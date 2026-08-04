@@ -20,46 +20,8 @@
 !*.Rmd
 !*.rmd
 !*.qmd
-
-# Keep common output/data artifacts ignored
-*.xlsx
-*.xls
-*.csv
-*.tsv
-*.rds
-*.RData
-*.Rhistory
-*.pdf
-*.png
-*.jpg
-*.jpeg
-*.tif
-*.tiff
-*.zip
-*.gz
-*.tar
-*.log# Ignore everything by default
-*
-
-# Keep directory structure
-!*/
-
-# Keep gitignore files
-!.gitignore
-
-
-# Keep documentation
-!README
-!README.*
-!readme
-!readme.*
-
-# Keep analysis/source files
-!*.R
-!*.r
-!*.Rmd
-!*.rmd
-!*.qmd
+!*.Rproj
+!*.sh
 
 # Keep common output/data artifacts ignored
 *.xlsx
@@ -79,3 +41,4 @@
 *.gz
 *.tar
 *.log
+.Rproj.user

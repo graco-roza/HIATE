@@ -14,8 +14,7 @@ This step compiles synthesis data and fits cross-dataset Bayesian models for dir
 2. `scripts/2-model_direction.R`
 3. `scripts/3-model_magnitude.R`
 4. `scripts/4-model_shape.R`
-5. `scripts/5-model_convergence.R`
-- `scripts/slopes_randomeffect.R`: additional slope/random-effect diagnostics.
+
 
 ## Functions
 

@@ -347,7 +347,7 @@ Figure_1A <-
     
   scale_y_discrete(labels = rev(c("<b>Human Footprint</b>", "<b>Human Land Cover</b>", "<b>Habitat Heterogeneity</b>", "Spatial Distance", "Temperature", "Precipitation"))) + # Set custom labels for predictors
   labs(
-    x = "Cumulative fitted turnover (standardised)", # Label for x-axis
+    x = "Relative contribution to cumulative fitted turnover", # Label for x-axis
     y = "" # Remove label for y-axis
   ) +
     theme_void(base_family = "sans", base_size = 14) +
@@ -467,7 +467,12 @@ Figure_1B_draft <-
   
   # Add blue and green tiles for ecosystem type
   geom_tile(aes(x = data_num, y = var_num, fill = system), alpha = 0.3, colour = "gray70") +
-  scale_fill_manual(values = ecosystem_type_colors, labels = c("Freshwater", "Terrestrial"), name = "Ecosystem type") +
+  scale_fill_manual(
+    values = ecosystem_type_colors,
+    labels = c("Freshwater", "Terrestrial"),
+    name = "Ecosystem type",
+    guide = guide_legend(direction = "vertical", title.position = "top", ncol = 1)
+  ) +
   
   # Add tiles for disturbance types
   ggnewscale::new_scale_fill() +
@@ -475,13 +480,13 @@ Figure_1B_draft <-
   scale_fill_manual(name = "Land use type", 
                     labels = c("Agriculture", "Forest", "Urban", "Multiple"),
                     values = c("#a36627", "#848c04", "#1c1c0c", "#dc7c5c"),
-                    guide = guide_legend(direction = "horizontal", title.position = "top", nrow = 2, byrow = TRUE)) +
+                    guide = guide_legend(direction = "vertical", title.position = "top", ncol = 1, byrow = TRUE)) +
   
   # Add dots for effect sizes of predictors on species/Functional turnover
   ggnewscale::new_scale_fill() +
   geom_point(aes(x = data_num, y = var_num, size = es_rank), stroke = 0.1, shape = 21, fill="black") + # Points for effect sizes
   scale_size_continuous("Contribution to turnover", range = c(0, 3), breaks = c(0, 0.25, 0.5, 1), 
-                        guide = guide_legend(override.aes = list(fill = "black"), direction = "horizontal", title.position = "top", nrow = 2, byrow = TRUE))+
+                        guide = guide_legend(override.aes = list(fill = "black"), direction = "vertical", title.position = "top", ncol = 1, byrow = TRUE))+
   
   # Add silhouettes for taxa
    geom_phylopic(data = . %>% distinct(brace_middle, .keep_all = TRUE), aes(x = brace_middle, y = fig_center, image = image),
@@ -687,7 +692,7 @@ bbgdm_data_parsed |>
 #Effect of spatial extent on magnitude of effect 
 
 
-metadata <- readxl::read_excel("S6_Synthesis_model/data/synthesis_data_complete.xlsx") |> 
+metadata <- readxl::read_excel("S6_Synthesis_model/data/synthesis_data.xlsx") |>
  select(dataset,spatial.extent) |> 
  distinct(dataset, .keep_all=TRUE)
 

@@ -572,7 +572,7 @@ avg_comparisons(best_model_traits, variables= c("direction"), by = c("main_land_
 # @Main text figures ===== #################################################################################
 #'---------------------------------------------------------------------------------------------------------------
 
-direction_colors = c("Increasing dissimilarity" = "#ff7f32","Increasing similarity" = "#9f5cc0")  
+direction_colors = c("Increasing turnover" = "#ff7f32","Decreasing turnover" = "#9f5cc0")
 
 contrasts_magnitude<-predictions(best_model_species,  by = c("ecosystem_type","direction"),
                                  newdata = datagrid(newdata=best_model_species$data,
@@ -639,12 +639,12 @@ Fig_3<-
   mutate(
     direction = recode(
       direction,
-      "Differentiation" = "Increasing dissimilarity",
-      "Homogenisation"  = "Increasing similarity"
+      "Differentiation" = "Increasing turnover",
+      "Homogenisation"  = "Decreasing turnover"
     ),
     direction = factor(
       direction,
-      levels = c("Increasing dissimilarity", "Increasing similarity")
+      levels = c("Increasing turnover", "Decreasing turnover")
     )
   ) |> 
   mutate(
@@ -764,4 +764,3 @@ stat_pointinterval(.width=c(.8,.89,.95)) +
   scale_colour_manual(values=rev(c("black","gray60")))
 
 ggsave(supplementary_figure_magnitude_posteriors, filename="S7_Model_outputs_figures_and_tables/supplementary_figures/Supplementary_Figure_magnitude_posteriors.pdf", device=cairo_pdf, width=10.5,height=7.5,units="in")
-

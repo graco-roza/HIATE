@@ -196,6 +196,58 @@ convert_size <- function(size) {
   return(size)
 }
 
+#' Count Datasets in Direction Quadrants
+#'
+#' Counts datasets in each quadrant of the taxonomic-vs-functional direction
+#' plot and returns label positions near the plotting-area corners.
+#'
+#' @param data A data frame with `Traits` and `Species` direction columns.
+#' @param x_limits Numeric x-axis limits used by the plot.
+#' @param y_limits Numeric y-axis limits used by the plot.
+#' @return A data frame with quadrant label positions and counts.
+#' @export
+make_direction_quadrant_counts <- function(data, x_limits = c(-7, NA), y_limits = c(-10, 7)) {
+  x_min <- x_limits[[1]]
+  x_max <- if (is.na(x_limits[[2]])) max(c(data$Traits, 2.5), na.rm = TRUE) else x_limits[[2]]
+  y_min <- y_limits[[1]]
+  y_max <- y_limits[[2]]
+
+  x_pad <- 0.12 * (x_max - x_min)
+  y_pad <- 0.14 * (y_max - y_min)
+
+  data |>
+    dplyr::filter(!is.na(Traits), !is.na(Species)) |>
+    dplyr::mutate(
+      quadrant = dplyr::case_when(
+        Traits < 0 & Species >= 0 ~ "functional_increasing_taxonomic_decreasing",
+        Traits >= 0 & Species >= 0 ~ "functional_decreasing_taxonomic_decreasing",
+        Traits < 0 & Species < 0 ~ "functional_increasing_taxonomic_increasing",
+        Traits >= 0 & Species < 0 ~ "functional_decreasing_taxonomic_increasing"
+      )
+    ) |>
+    dplyr::count(quadrant, name = "n") |>
+    tidyr::complete(
+      quadrant = c(
+        "functional_increasing_taxonomic_decreasing",
+        "functional_decreasing_taxonomic_decreasing",
+        "functional_increasing_taxonomic_increasing",
+        "functional_decreasing_taxonomic_increasing"
+      ),
+      fill = list(n = 0)
+    ) |>
+    dplyr::mutate(
+      Traits = dplyr::case_when(
+        stringr::str_detect(quadrant, "functional_increasing") ~ x_min + x_pad,
+        TRUE ~ x_max - x_pad
+      ),
+      Species = dplyr::case_when(
+        stringr::str_detect(quadrant, "taxonomic_decreasing") ~ y_max - y_pad,
+        TRUE ~ y_min + y_pad
+      ),
+      label = paste0("n = ", n)
+    )
+}
+
 #' Pooled Variance Calculation
 #'
 #' Computes pooled variance across two groups using a custom function.

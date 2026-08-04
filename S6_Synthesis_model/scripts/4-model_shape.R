@@ -2,23 +2,23 @@
 #' SCRIPT NAME: Modeling and Visualizing Relationship Shapes
 #'
 #' DESCRIPTION:
-#'   This script models the shape of relationships between species and their 
+#'   This script models the shape of relationships between species and their
 #'   functional traits and environmental predictors. It includes testing various
-#'   interaction effects and conducting K-fold cross-validation for model 
-#'   comparison due to the multinomial nature of the response variable, which 
+#'   interaction effects and conducting K-fold cross-validation for model
+#'   comparison due to the multinomial nature of the response variable, which
 #'   precludes the use of standard LOO-CV (Leave-One-Out Cross-Validation).
-#'   Additionally, the script generates main text and supplementary figures for 
+#'   Additionally, the script generates main text and supplementary figures for
 #'   scientific reporting.
 #'
 #' USAGE:
-#'   - This script loads data, defines model formulas, fits Bayesian models 
-#'     using `brms`, evaluates models using K-fold cross-validation, and 
+#'   - This script loads data, defines model formulas, fits Bayesian models
+#'     using `brms`, evaluates models using K-fold cross-validation, and
 #'     produces visualizations of the results.
 #'   - Save paths are defined for all models and outputs to facilitate re-use.
 #'
 #' INPUTS:
 #'   - Synthesis data file: `S6_Synthesis_model/data/synthesis_data.xlsx`
-#'   - Helper functions for modeling and plotting: 
+#'   - Helper functions for modeling and plotting:
 #'       * `S6_Synthesis_model/functions/helper_functions_S6.R`
 #'       * `S6_Synthesis_model/functions/helper_functions_plot_extended.R`
 #'
@@ -35,10 +35,10 @@
 #'
 #' NOTES:
 #'   - Multinomial models are fit with Bayesian methods using the `brms` package.
-#'   - K-fold cross-validation is used instead of LOO due to the multinomial 
+#'   - K-fold cross-validation is used instead of LOO due to the multinomial
 #'     response variable.
-#'   - Visualization of the modeled relationship shapes includes interactions 
-#'     between predictors such as land-use types, ecosystem types, and 
+#'   - Visualization of the modeled relationship shapes includes interactions
+#'     between predictors such as land-use types, ecosystem types, and
 #'     homogenization/differentiation.
 #'###############################################################################
 
@@ -55,8 +55,9 @@ library(tidybayes) # For tidy workflows and working with Bayesian models
 library(janitor) # For cleaning and organizing data tables, and standardizing column names
 library(parameters) # For assessing Bayesian models and extracting posterior summaries
 library(ggh4x) # For additional ggplot2 features like nested facets
-library(ggalt) # For additional ggplot2 features such as enhanced line and ribbon plots
+library(ggforce) # For spline geoms used in response-shape sketches
 library(glue) # For constructing strings and paths dynamically
+library(patchwork) # For combining ggplot panels
 
 # Load helper scripts ####
 # These scripts contain custom functions used in the analysis and plotting.
@@ -88,8 +89,8 @@ model_data <- model_data |>  filter(framework == "Podani", feature == "abun")
 
 
 model_data |>
-  group_by(facet,direction) |> 
-  summarise(across(contains("_q_"),\(x) mean(x, na.rm = TRUE))) 
+  group_by(facet,direction) |>
+  summarise(across(contains("_q_"),\(x) mean(x, na.rm = TRUE)))
 
 #   facet   direction       hfp_q_25 hfp_q_50 hfp_q_75 hfp_q_100 het_q_25 het_q_50 het_q_75 het_q_100
 #   <fct>   <fct>              <dbl>    <dbl>    <dbl>     <dbl>    <dbl>    <dbl>    <dbl>     <dbl>
@@ -97,18 +98,18 @@ model_data |>
 # 2 Species Homogenisation      46.2     55.9     68.0       100     47.7     62.5     75.4       100
 # 3 Traits  Differentiation     51.5     62.8     73.2       100     24.5     34.4     52.2       100
 # 4 Traits  Homogenisation      41.2     52.8     68.6       100     31.1     41.9     56.2       100
-   
-model_data |> 
-  group_by(facet,direction) |> 
-  summarise(across(matches("^(hfp|het)_b[1-4]$"),\(x) mean(x, na.rm = TRUE))) |> 
-  group_by(facet,direction) 
+
+model_data |>
+  group_by(facet,direction) |>
+  summarise(across(matches("^(hfp|het)_b[1-4]$"),\(x) mean(x, na.rm = TRUE))) |>
+  group_by(facet,direction)
 
 #   facet   direction       hfp_b10 hfp_b20 hfp_b30 hfp_b40 het_b0.5 het_b1 het_b1.5 het_b2
 #   <fct>   <fct>            <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>
-# 1 Species Differentiation   40.6   72.2   87.7   95.6   41.2   68.4   92.6  100  
-# 2 Species Homogenisation    52.4   68.7   79.1   87.6   48.4   78.3   97.9  100  
+# 1 Species Differentiation   40.6   72.2   87.7   95.6   41.2   68.4   92.6  100
+# 2 Species Homogenisation    52.4   68.7   79.1   87.6   48.4   78.3   97.9  100
 # 3 Traits  Differentiation   42.3   69.4   81.6   89.1   25.0   52.0   85.7   99.8
-# 4 Traits  Homogenisation    39.4   69.0   83.5   94.4   35.0   63.9   92.3  100   
+# 4 Traits  Homogenisation    39.4   69.0   83.5   94.4   35.0   63.9   92.3  100
 
 
 #Description of the shapes ----
@@ -125,19 +126,19 @@ model_data |>
 #' ===============  ===============  ==============
 #' hfp_modal_shape  Differentiation  Homogenisation
 #' ===============  ===============  ==============
-#' Absent           16.36% (18)      27.45% (14)   
-#' Exponential      29.09% (32)      29.41% (15)   
-#' Revlog           5.45%  (6)       5.88%  (3)    
-#' Saturating       49.09% (54)      37.25% (19)   
+#' Absent           16.36% (18)      27.45% (14)
+#' Exponential      29.09% (32)      29.41% (15)
+#' Revlog           5.45%  (6)       5.88%  (3)
+#' Saturating       49.09% (54)      37.25% (19)
 #' ===============  ===============  ==============
-#' 
+#'
 #' ===============  ===============  ==============
 #' hfp_modal_shape  Differentiation  Homogenisation
 #' ===============  ===============  ==============
-#' Absent           8.70%  (4)       33.04% (38)   
-#' Exponential      28.26% (13)      30.43% (35)   
-#' Revlog           2.17%  (1)       4.35%  (5)    
-#' Saturating       60.87% (28)      32.17% (37)   
+#' Absent           8.70%  (4)       33.04% (38)
+#' Exponential      28.26% (13)      30.43% (35)
+#' Revlog           2.17%  (1)       4.35%  (5)
+#' Saturating       60.87% (28)      32.17% (37)
 #' ===============  ===============  ==============
 
 
@@ -153,19 +154,19 @@ model_data |>
 #' ===============  ===============  ==============
 #' het_modal_shape  Differentiation  Homogenisation
 #' ===============  ===============  ==============
-#' Absent           9.09% (10)       21.57% (11)   
-#' Exponential      41.82% (46)      25.49% (13)   
-#' Revlog           7.27%  (8)       5.88%  (3)    
-#' Saturating       41.82% (46)      47.06% (24)   
+#' Absent           9.09% (10)       21.57% (11)
+#' Exponential      41.82% (46)      25.49% (13)
+#' Revlog           7.27%  (8)       5.88%  (3)
+#' Saturating       41.82% (46)      47.06% (24)
 #' ===============  ===============  ==============
-#' 
+#'
 #' ===============  ===============  ==============
 #' het_modal_shape  Differentiation  Homogenisation
 #' ===============  ===============  ==============
-#' Absent           15.22%  (7)      33.91% (39)   
-#' Exponential      54.35% (25)      36.52% (42)   
-#' Revlog           4.35%  (2)       5.22%  (6)    
-#' Saturating       26.09% (12)      24.35% (28)   
+#' Absent           15.22%  (7)      33.91% (39)
+#' Exponential      54.35% (25)      36.52% (42)
+#' Revlog           4.35%  (2)       5.22%  (6)
+#' Saturating       26.09% (12)      24.35% (28)
 #' ===============  ===============  ==============
 
 
@@ -180,20 +181,20 @@ model_data |>
 
 # Human footprint
 # ===============  ===========  ===========
-# species          Terrestrial  Freshwater 
+# species          Terrestrial  Freshwater
 # ===============  ===========  ===========
 # Absent           19.85% (26)  20.00%  (6)
 # Exponential      32.06% (42)  16.67%  (5)
 # Revlog           4.58%  (6)   10.00%  (3)
 # Saturating       43.51% (57)  53.33% (16)
 # ===============  ===========  ===========
-# 
+#
 # ===============  ===========  ===========
-# traits           Terrestrial  Freshwater 
+# traits           Terrestrial  Freshwater
 # ===============  ===========  ===========
 # Absent           25.95% (34)  26.67%  (8)
 # Exponential      33.59% (44)  13.33%  (4)
-# Revlog           4.58%  (6)   0.00%  (0) 
+# Revlog           4.58%  (6)   0.00%  (0)
 # Saturating       35.88% (47)  60.00% (18)
 # ===============  ===========  ===========
 
@@ -209,27 +210,27 @@ model_data |>
 
 #Habitat heterogeneity
 # ===============  ===========  ===========
-# species          Terrestrial  Freshwater 
+# species          Terrestrial  Freshwater
 # ===============  ===========  ===========
-# Absent           14.50% (19)  6.67%  (2) 
+# Absent           14.50% (19)  6.67%  (2)
 # Exponential      37.40% (49)  33.33% (10)
-# Revlog           7.63% (10)   3.33%  (1) 
+# Revlog           7.63% (10)   3.33%  (1)
 # Saturating       40.46% (53)  56.67% (17)
 # ===============  ===========  ===========
-# 
+#
 # ===============  ===========  ===========
-# traits           Terrestrial  Freshwater 
+# traits           Terrestrial  Freshwater
 # ===============  ===========  ===========
 # Absent           32.82% (43)  10.00%  (3)
 # Exponential      41.98% (55)  40.00% (12)
-# Revlog           5.34%  (7)   3.33%  (1) 
+# Revlog           5.34%  (7)   3.33%  (1)
 # Saturating       19.85% (26)  46.67% (14)
 # ===============  ===========  ===========
 
 
 
 #'Description of the human pressure across main land-use type ----
- 
+
 # "S6_Synthesis_model/data/synthesis_data.xlsx" |>
 #   readxl::read_xlsx() |>
 #   filter(!dataset %in% c("N67TTP","N78TTP","S47TTP")) |>
@@ -250,14 +251,14 @@ model_data |>
 
 # Base formula for shape, testing the effects of main predictors
 formula_base_hfp <- bf(
-  hfp_shape | trials(hfp_trials) ~ species_number + spatial_extent + spatial_distance_min + 
+  hfp_shape | trials(hfp_trials) ~ species_number + spatial_extent + spatial_distance_min +
     absolute_latitude_mean + human_footprint_baseline + human_footprint_range + habitat_heterogeneity_baseline +habitat_heterogeneity_range +
     (main_land_use_type + ecosystem_type)*direction + hfp_buffer + het_buffer+ (1 |p| taxa_coarse),
   decomp = "QR"
-) 
+)
 
 formula_base_het<- bf(
-  het_shape | trials(het_trials) ~ species_number + spatial_extent + spatial_distance_min + 
+  het_shape | trials(het_trials) ~ species_number + spatial_extent + spatial_distance_min +
     absolute_latitude_mean + human_footprint_baseline + human_footprint_range + habitat_heterogeneity_baseline +habitat_heterogeneity_range +
     (main_land_use_type + ecosystem_type)*direction  + hfp_buffer + het_buffer+ (1 |p| taxa_coarse),
   decomp = "QR"
@@ -312,14 +313,14 @@ model_base_het_species <- brms::brm(
 )
 
 formula_base_hfp_traits <- bf(
-  hfp_shape | trials(hfp_trials) ~ species_number + spatial_extent + spatial_distance_min + 
+  hfp_shape | trials(hfp_trials) ~ species_number + spatial_extent + spatial_distance_min +
     absolute_latitude_mean + human_footprint_baseline + human_footprint_range + habitat_heterogeneity_baseline +habitat_heterogeneity_range +
     (main_land_use_type+ecosystem_type)*direction + hfp_buffer + het_buffer+ (1 |p| taxa_coarse),
   decomp = "QR"
-) 
+)
 
 formula_base_het_traits<- bf(
-  het_shape | trials(het_trials) ~ species_number + spatial_extent + spatial_distance_min + 
+  het_shape | trials(het_trials) ~ species_number + spatial_extent + spatial_distance_min +
     absolute_latitude_mean + human_footprint_baseline + human_footprint_range + habitat_heterogeneity_baseline +habitat_heterogeneity_range +
     (main_land_use_type + ecosystem_type)*direction  + hfp_buffer + het_buffer+ (1 |p| taxa_coarse),
   decomp = "QR"
@@ -358,7 +359,7 @@ model_base_het_traits <- brms::brm(
 )
 
 
-#Raw data observations 
+#Raw data observations
 
 
 model_data |>
@@ -373,19 +374,19 @@ model_data |>
 # ===============  ===============  ==============
 # hfp_modal_shape  Differentiation  Homogenisation
 # ===============  ===============  ==============
-# Absent           16.36% (18)      27.45% (14)   
-# Exponential      29.09% (32)      29.41% (15)   
-# Revlog           5.45%  (6)       5.88%  (3)    
-# Saturating       49.09% (54)      37.25% (19)   
+# Absent           16.36% (18)      27.45% (14)
+# Exponential      29.09% (32)      29.41% (15)
+# Revlog           5.45%  (6)       5.88%  (3)
+# Saturating       49.09% (54)      37.25% (19)
 # ===============  ===============  ==============
-# 
+#
 # ===============  ===============  ==============
 # hfp_modal_shape  Differentiation  Homogenisation
 # ===============  ===============  ==============
-# Absent           8.70%  (4)       33.04% (38)   
-# Exponential      28.26% (13)      30.43% (35)   
-# Revlog           2.17%  (1)       4.35%  (5)    
-# Saturating       60.87% (28)      32.17% (37)   
+# Absent           8.70%  (4)       33.04% (38)
+# Exponential      28.26% (13)      30.43% (35)
+# Revlog           2.17%  (1)       4.35%  (5)
+# Saturating       60.87% (28)      32.17% (37)
 # ===============  ===============  ==============
 
 model_data |>
@@ -400,19 +401,19 @@ model_data |>
 # ===============  ===============  ==============
 # het_modal_shape  Differentiation  Homogenisation
 # ===============  ===============  ==============
-# Absent           9.09% (10)       21.57% (11)   
-# Exponential      41.82% (46)      25.49% (13)   
-# Revlog           7.27%  (8)       5.88%  (3)    
-# Saturating       41.82% (46)      47.06% (24)   
+# Absent           9.09% (10)       21.57% (11)
+# Exponential      41.82% (46)      25.49% (13)
+# Revlog           7.27%  (8)       5.88%  (3)
+# Saturating       41.82% (46)      47.06% (24)
 # ===============  ===============  ==============
-# 
+#
 # ===============  ===============  ==============
 # het_modal_shape  Differentiation  Homogenisation
 # ===============  ===============  ==============
-# Absent           15.22%  (7)      33.91% (39)   
-# Exponential      54.35% (25)      36.52% (42)   
-# Revlog           4.35%  (2)       5.22%  (6)    
-# Saturating       26.09% (12)      24.35% (28)   
+# Absent           15.22%  (7)      33.91% (39)
+# Exponential      54.35% (25)      36.52% (42)
+# Revlog           4.35%  (2)       5.22%  (6)
+# Saturating       26.09% (12)      24.35% (28)
 # ===============  ===============  ==============
 
 
@@ -427,20 +428,20 @@ model_data |>
 
 # Human footprint
 # ===============  ===========  ===========
-# species          Terrestrial  Freshwater 
+# species          Terrestrial  Freshwater
 # ===============  ===========  ===========
 # Absent           19.85% (26)  20.00%  (6)
 # Exponential      32.06% (42)  16.67%  (5)
 # Revlog           4.58%  (6)   10.00%  (3)
 # Saturating       43.51% (57)  53.33% (16)
 # ===============  ===========  ===========
-# 
+#
 # ===============  ===========  ===========
-# traits           Terrestrial  Freshwater 
+# traits           Terrestrial  Freshwater
 # ===============  ===========  ===========
 # Absent           25.95% (34)  26.67%  (8)
 # Exponential      33.59% (44)  13.33%  (4)
-# Revlog           4.58%  (6)   0.00%  (0) 
+# Revlog           4.58%  (6)   0.00%  (0)
 # Saturating       35.88% (47)  60.00% (18)
 # ===============  ===========  ===========
 
@@ -456,20 +457,20 @@ model_data |>
 
 #Habitat heterogeneity
 # ===============  ===========  ===========
-# species          Terrestrial  Freshwater 
+# species          Terrestrial  Freshwater
 # ===============  ===========  ===========
-# Absent           14.50% (19)  6.67%  (2) 
+# Absent           14.50% (19)  6.67%  (2)
 # Exponential      37.40% (49)  33.33% (10)
-# Revlog           7.63% (10)   3.33%  (1) 
+# Revlog           7.63% (10)   3.33%  (1)
 # Saturating       40.46% (53)  56.67% (17)
 # ===============  ===========  ===========
-# 
+#
 # ===============  ===========  ===========
-# traits           Terrestrial  Freshwater 
+# traits           Terrestrial  Freshwater
 # ===============  ===========  ===========
 # Absent           32.82% (43)  10.00%  (3)
 # Exponential      41.98% (55)  40.00% (12)
-# Revlog           5.34%  (7)   3.33%  (1) 
+# Revlog           5.34%  (7)   3.33%  (1)
 # Saturating       19.85% (26)  46.67% (14)
 # ===============  ===========  ===========
 
@@ -477,8 +478,8 @@ model_data |>
 
 
 model_data %>%
-  split(.$facet) |> 
-  map(~ .x |> 
+  split(.$facet) |>
+  map(~ .x |>
   select(dataset, main_land_use_type, direction, hfp_modal_shape,het_modal_shape) |>
   group_by(dataset,main_land_use_type, direction) |>
   tabyl(hfp_modal_shape,main_land_use_type) |>
@@ -489,22 +490,22 @@ model_data %>%
 
 # Human footprint
 # $Species
-# 
-# 
+#
+#
 # ===============  ===========  ===========  ===========  ==========
-# hfp_modal_shape  Multiple     Agriculture  Forest       Urban     
+# hfp_modal_shape  Multiple     Agriculture  Forest       Urban
 # ===============  ===========  ===========  ===========  ==========
-# Absent           26.92% (14)  15.79%  (6)  19.64% (11)  6.67% (1) 
+# Absent           26.92% (14)  15.79%  (6)  19.64% (11)  6.67% (1)
 # Exponential      25.00% (13)  34.21% (13)  21.43% (12)  60.00% (9)
 # Revlog           3.85%  (2)   5.26%  (2)   5.36%  (3)   13.33% (2)
 # Saturating       44.23% (23)  44.74% (17)  53.57% (30)  20.00% (3)
 # ===============  ===========  ===========  ===========  ==========
-# 
+#
 # $Traits
-# 
-# 
+#
+#
 # ===============  ===========  ===========  ===========  ==========
-# hfp_modal_shape  Multiple     Agriculture  Forest       Urban     
+# hfp_modal_shape  Multiple     Agriculture  Forest       Urban
 # ===============  ===========  ===========  ===========  ==========
 # Absent           23.08% (12)  15.79%  (6)  35.71% (20)  26.67% (4)
 # Exponential      25.00% (13)  31.58% (12)  30.36% (17)  40.00% (6)
@@ -513,8 +514,8 @@ model_data %>%
 # ===============  ===========  ===========  ===========  ==========
 
 model_data %>%
-  split(.$facet) |> 
-  map(~ .x |> 
+  split(.$facet) |>
+  map(~ .x |>
         select(dataset, main_land_use_type, direction, hfp_modal_shape,het_modal_shape) |>
         group_by(dataset,main_land_use_type, direction) |>
         tabyl(het_modal_shape,main_land_use_type) |>
@@ -525,24 +526,24 @@ model_data %>%
 
 # Habitat heterogeneity
 # $Species
-# 
+#
 # ===============  ===========  ===========  ===========  ==========
-# het_modal_shape  Multiple     Agriculture  Forest       Urban     
+# het_modal_shape  Multiple     Agriculture  Forest       Urban
 # ===============  ===========  ===========  ===========  ==========
 # Absent           7.69%  (4)   21.05%  (8)  10.71%  (6)  20.00% (3)
 # Exponential      42.31% (22)  39.47% (15)  32.14% (18)  26.67% (4)
-# Revlog           9.62%  (5)   5.26%  (2)   5.36%  (3)   6.67% (1) 
+# Revlog           9.62%  (5)   5.26%  (2)   5.36%  (3)   6.67% (1)
 # Saturating       40.38% (21)  34.21% (13)  51.79% (29)  46.67% (7)
 # ===============  ===========  ===========  ===========  ==========
-# 
+#
 # $Traits
-# 
+#
 # ===============  ===========  ===========  ===========  ==========
-# het_modal_shape  Multiple     Agriculture  Forest       Urban     
+# het_modal_shape  Multiple     Agriculture  Forest       Urban
 # ===============  ===========  ===========  ===========  ==========
 # Absent           19.23% (10)  26.32% (10)  30.36% (17)  60.00% (9)
 # Exponential      42.31% (22)  47.37% (18)  41.07% (23)  26.67% (4)
-# Revlog           1.92%  (1)   7.89%  (3)   7.14%  (4)   0.00% (0) 
+# Revlog           1.92%  (1)   7.89%  (3)   7.14%  (4)   0.00% (0)
 # Saturating       36.54% (19)  18.42%  (7)  21.43% (12)  13.33% (2)
 # ===============  ===========  ===========  ===========  ==========
 
@@ -660,7 +661,7 @@ species_hfp_ecosystem <-
 # |saturating  |Freshwater     |Homogenisation - Differentiation | -0.0560246| -0.0650703| -0.0474451|diff             |
 # |revlog      |Terrestrial    |Homogenisation - Differentiation | -0.0093357| -0.0114582| -0.0072611|diff             |
 # |revlog      |Freshwater     |Homogenisation - Differentiation |  0.0678206|  0.0575451|  0.0774371|hom              |
-# 
+#
 
 
   compare_direction(
@@ -668,7 +669,7 @@ species_hfp_ecosystem <-
     grid_hfp_traits,
     ecosystem_type
   )
-  
+
 # |.category   |ecosystem_type |direction                        |     .epred|     .lower|     .upper|direction_effect |
 # |:-----------|:--------------|:--------------------------------|----------:|----------:|----------:|:----------------|
 # |absent      |Terrestrial    |Homogenisation - Differentiation |  0.1297643|  0.1237559|  0.1361611|hom              |
@@ -678,7 +679,7 @@ species_hfp_ecosystem <-
 # |saturating  |Terrestrial    |Homogenisation - Differentiation | -0.0506669| -0.0554339| -0.0462368|diff             |
 # |saturating  |Freshwater     |Homogenisation - Differentiation |  0.0084066|  0.0009580|  0.0160050|hom              |
 # |revlog      |Terrestrial    |Homogenisation - Differentiation | -0.0249504| -0.0277681| -0.0217400|diff             |
-# |revlog      |Freshwater     |Homogenisation - Differentiation | -0.0986107| -0.1071452| -0.0906140|diff             |  
+# |revlog      |Freshwater     |Homogenisation - Differentiation | -0.0986107| -0.1071452| -0.0906140|diff             |
 
 
   compare_direction(
@@ -686,7 +687,7 @@ species_hfp_ecosystem <-
     grid_hfp_species,
     main_land_use_type
   )
-  
+
 # |.category   |main_land_use_type |direction                        |     .epred|     .lower|     .upper|direction_effect |
 # |:-----------|:------------------|:--------------------------------|----------:|----------:|----------:|:----------------|
 # |absent      |Multiple           |Homogenisation - Differentiation | -0.0820821| -0.0891421| -0.0741130|diff             |
@@ -731,7 +732,7 @@ species_hfp_ecosystem <-
 # |revlog      |Agriculture        |Homogenisation - Differentiation | -0.0473418| -0.0522499| -0.0420682|diff             |
 # |revlog      |Forest             |Homogenisation - Differentiation | -0.0222434| -0.0257988| -0.0190372|diff             |
 # |revlog      |Urban              |Homogenisation - Differentiation | -0.1753327| -0.1933878| -0.1579573|diff             |
-  
+
 
   compare_direction(
     model_base_het_species,
@@ -755,8 +756,8 @@ species_hfp_ecosystem <-
     grid_het_traits,
     ecosystem_type
   )
-  
-# 
+
+#
 # |.category   |ecosystem_type |direction                        |     .epred|     .lower|     .upper|direction_effect |
 # |:-----------|:--------------|:--------------------------------|----------:|----------:|----------:|:----------------|
 # |absent      |Terrestrial    |Homogenisation - Differentiation |  0.1663330|  0.1626429|  0.1702721|hom              |
@@ -773,7 +774,7 @@ species_hfp_ecosystem <-
     grid_het_species,
     main_land_use_type
   )
-# 
+#
 # |.category   |main_land_use_type |direction                        |     .epred|     .lower|     .upper|direction_effect |
 # |:-----------|:------------------|:--------------------------------|----------:|----------:|----------:|:----------------|
 # |absent      |Multiple           |Homogenisation - Differentiation |  0.0571078|  0.0516947|  0.0623877|hom              |
@@ -791,16 +792,16 @@ species_hfp_ecosystem <-
 # |revlog      |Multiple           |Homogenisation - Differentiation |  0.0499823|  0.0441378|  0.0555636|hom              |
 # |revlog      |Agriculture        |Homogenisation - Differentiation | -0.1112534| -0.1176236| -0.1049267|diff             |
 # |revlog      |Forest             |Homogenisation - Differentiation | -0.0409364| -0.0460819| -0.0349825|diff             |
-# |revlog      |Urban              |Homogenisation - Differentiation | -0.1460342| -0.1576436| -0.1336546|diff             |  
-#   
-  
+# |revlog      |Urban              |Homogenisation - Differentiation | -0.1460342| -0.1576436| -0.1336546|diff             |
+#
+
 
   compare_direction(
     model_base_het_traits,
     grid_het_traits,
     main_land_use_type
   )
-# 
+#
 # |.category   |main_land_use_type |direction                        |     .epred|     .lower|     .upper|direction_effect |
 # |:-----------|:------------------|:--------------------------------|----------:|----------:|----------:|:----------------|
 # |absent      |Multiple           |Homogenisation - Differentiation | -0.0140324| -0.0189664| -0.0084836|diff             |
@@ -836,7 +837,7 @@ shapes <- tribble(
   "Reverse logistic", 2, .4, "Reverse logistic", 3, 1,
   "Absent", 0, 0, "Absent", 1, 0,                     # Absent: flat line at zero
   "Absent", 2, 0, "Absent", 3, 0
-) |> 
+) |>
   # Convert shape column to a factor for consistent plotting order
   mutate(shape = factor(shape, levels = c("Saturating", "Reverse logistic", "Exponential", "Absent")))
 
@@ -848,7 +849,7 @@ text <- tribble(
   "Absent", 1.5, .5, "Coeff<sub>2</sub>",
   "Absent", 2.5, .5, "Coeff<sub>3</sub>"
 
-) |> 
+) |>
   # Convert shape column to a factor to maintain plotting order
   mutate(shape = factor(shape, levels = c("Saturating", "Reverse logistic", "Exponential", "Absent")))
 
@@ -872,12 +873,12 @@ fig_4a <-
   geom_rect(aes(xmin = 1, xmax = 2, ymin = 0, ymax = 1.5), fill = shape_colors[2], colour = "white", alpha = .3) +
   geom_rect(aes(xmin = 2, xmax = 3, ymin = 0, ymax = 1.5), fill = shape_colors[3], colour = "white", alpha = .3) +
   ggtext::geom_richtext(
-    data = text, 
+    data = text,
     aes(x = x, y = y + .05, label = label),
     size = convert_size(10), colour = NA, fill = NA, text.colour = "black"
   ) +
-  ggalt::geom_xspline(spline_shape = 1, size =0.5) +
-    ggplot2::theme_void(base_family = "sans", base_size = 14)+ 
+  ggforce::geom_bspline(linewidth = 0.5) +
+    ggplot2::theme_void(base_family = "sans", base_size = 14)+
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
       plot.background = ggplot2::element_rect(fill = "white", color = NA),
@@ -906,42 +907,42 @@ fig_4a <-
 
 
 compare_shape <- function(model, grid, width = 0.80){
-  
+
   epred_draws(model, newdata = grid, re_formula = NA) %>%
     group_by(.draw, .category) %>%
     summarise(.epred = mean(.epred), .groups = "drop") %>%
     compare_levels(.epred, by = .category) %>%
     # posterior summary
-    median_hdci(.epred, .width = .8) |> 
-    select(-.point, -.interval,-.width) |> 
+    median_hdci(.epred, .width = .8) |>
+    select(-.point, -.interval,-.width) |>
     kableExtra::kable()
 }
 
 
 # Prepare the data
-heatmap_raw_shapes <- model_data |> 
-  select(dataset, facet, hfp_modal_shape, het_modal_shape) |> 
+heatmap_raw_shapes <- model_data |>
+  select(dataset, facet, hfp_modal_shape, het_modal_shape) |>
   pivot_longer(
     cols = c(hfp_modal_shape, het_modal_shape),
-    names_to = "predictor", 
+    names_to = "predictor",
     values_to = "shape"
-  ) |> 
+  ) |>
   mutate(
     predictor = ifelse(predictor == "hfp_modal_shape", "Human Footprint", "Habitat Heterogeneity"),
     predictor = factor(predictor, levels = c("Human Footprint", "Habitat Heterogeneity"))
-  ) |> 
+  ) |>
   pivot_wider(
-    names_from = facet, 
+    names_from = facet,
     values_from = shape
-  ) |> 
-  count(predictor, Traits, Species) |> 
-  complete(predictor, Traits, Species, fill = list(n = 0)) |> 
+  ) |>
+  count(predictor, Traits, Species) |>
+  complete(predictor, Traits, Species, fill = list(n = 0)) |>
   mutate(
     Traits = factor(Traits, levels = c("Absent", "Exponential", "Saturating","Revlog")),
     Species = factor(Species, levels = c("Absent", "Exponential", "Saturating","Revlog"))
-  ) |> 
+  ) |>
   mutate(across(Species:Traits, ~ gsub("Revlog","Reverse<br>logistic",.x)))
-  
+
 
 # Create square heatmap
 fig_4b <- ggplot(heatmap_raw_shapes, aes(x = Traits, y = Species, fill = n)) +
@@ -949,8 +950,8 @@ fig_4b <- ggplot(heatmap_raw_shapes, aes(x = Traits, y = Species, fill = n)) +
   geom_text(aes(label = n), color = "black", size = 3.5) +
   facet_wrap(~ predictor, ncol=1) +
   scale_fill_gradient(
-    low = "white", 
-    high = "#1E88E5", 
+    low = "white",
+    high = "#1E88E5",
     name = "Number of datasets"
   ) +
   labs(
@@ -979,7 +980,7 @@ fig_4b <- ggplot(heatmap_raw_shapes, aes(x = Traits, y = Species, fill = n)) +
   )
 
 
-direction_colors = c("Differentiation" = "#ff7f32","Homogenisation" = "#9f5cc0")  
+direction_colors = c("Differentiation" = "#ff7f32","Homogenisation" = "#9f5cc0")
 
 #####
 # HUMAN FOOTPRINT
@@ -1052,7 +1053,7 @@ hfp_traits_land <-
   )
 
 ####
-#HABITAT HETEROGENEITY 
+#HABITAT HETEROGENEITY
 ####
 
 ## Ecosystem type × direction ----
@@ -1135,16 +1136,16 @@ contrasts_shape <-
     draw = .draw,
     shape = .category,
     probability = .epred
-  ) |> 
-  select(draw,facet,response,class,Predictor,direction,shape,probability) |> 
+  ) |>
+  select(draw,facet,response,class,Predictor,direction,shape,probability) |>
   mutate(facet = factor(facet, levels=c("Taxonomic turnover", "Functional turnover")))
 
-contrasts_shape |> 
-  filter(class == "Ecosystem type") |> 
-  group_by(draw,facet,response,shape) |> 
-  summarise(probability=mean(probability)) |> 
-  ungroup() |> 
-  group_split(facet,response) |> 
+contrasts_shape |>
+  filter(class == "Ecosystem type") |>
+  group_by(draw,facet,response,shape) |>
+  summarise(probability=mean(probability)) |>
+  ungroup() |>
+  group_split(facet,response) |>
   map(~ .x |> group_by(facet,response,shape) |>   median_hdci(probability,width=.8))
 
 # Summary:
@@ -1153,15 +1154,15 @@ contrasts_shape |>
 # Traits × Habitat heterogeneity: mostly exponential.
 # Traits × Human footprint: mostly saturating.
 
-fig_4c<-contrasts_shape |> 
-  filter(class == "Ecosystem type") |> 
-   mutate(shape = str_to_sentence(shape)) |> 
-   mutate(shape = gsub("Revlog","Reverse logistic",shape)) |> 
-  mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |> 
-  group_by(draw,facet,response, shape) |> 
-  summarise(probability=mean(probability)) |> 
-  ungroup() |> 
-ggplot(aes(y=shape,x=probability)) + 
+fig_4c<-contrasts_shape |>
+  filter(class == "Ecosystem type") |>
+   mutate(shape = str_to_sentence(shape)) |>
+   mutate(shape = gsub("Revlog","Reverse logistic",shape)) |>
+  mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |>
+  group_by(draw,facet,response, shape) |>
+  summarise(probability=mean(probability)) |>
+  ungroup() |>
+ggplot(aes(y=shape,x=probability)) +
    ggstats::geom_stripped_rows(
      aes(y = shape),
      colour=NA,
@@ -1170,7 +1171,7 @@ ggplot(aes(y=shape,x=probability)) +
      xfrom = -Inf, xto = Inf
    ) +
   stat_slabinterval(.width=c(.8,.89,.95), fill = "black", slab_alpha=.5,
-                    point_interval="median_hdci", 
+                    point_interval="median_hdci",
                     normalize="panels",
                     point_size = 1.2,      # smaller median point
                     interval_size_range = c(.5,1))+    # thinner interval lines
@@ -1206,30 +1207,30 @@ ggplot(aes(y=shape,x=probability)) +
 
 annotations_p2 <- data.frame(
   label = c(
-    "<span>&larr; Dissimilarity</span>",
-    "<span>Similarity &rarr;</span>"
+    "<span>&larr; Increasing<br>turnover</span>",
+    "<span>Decreasing<br>turnover &rarr;</span>"
   ),
   x      = rep(c(-0.01,  0.01),2),   # tweak these to your actual x‐limits
   y      = c( 4.7,     4.7,4.7,4.7),   # y position above your points
   angle  = c( 0,     0,0,0   ),
   hjust  = c( 1,     0,1,0   ),
   facet  = c("Taxonomic turnover", "Taxonomic turnover", "Functional turnover","Functional turnover")  # or repeat for "Trait replacement"
-) |> 
+) |>
   mutate(facet = factor(facet, levels=c("Taxonomic turnover", "Functional turnover")))
-  
 
 
-fig_4d<- contrasts_shape |> 
-   mutate(shape = str_to_sentence(shape)) |> 
-   mutate(shape = gsub("Revlog","Reverse logistic",shape)) |> 
-   filter(class == "Ecosystem type") |> 
-   mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |> 
-   group_by(draw,facet,response, direction, shape) |> 
-   summarise(probability=mean(probability)) |> 
-   ungroup() |> 
-   pivot_wider(values_from = "probability",names_from = "direction") |> 
-   mutate(p_direction = Homogenisation-Differentiation) |> 
-   ggplot(aes(y=shape,x=p_direction)) + 
+
+fig_4d<- contrasts_shape |>
+   mutate(shape = str_to_sentence(shape)) |>
+   mutate(shape = gsub("Revlog","Reverse logistic",shape)) |>
+   filter(class == "Ecosystem type") |>
+   mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |>
+   group_by(draw,facet,response, direction, shape) |>
+   summarise(probability=mean(probability)) |>
+   ungroup() |>
+   pivot_wider(values_from = "probability",names_from = "direction") |>
+   mutate(p_direction = Homogenisation-Differentiation) |>
+   ggplot(aes(y=shape,x=p_direction)) +
    ggstats::geom_stripped_rows(
      aes(y = shape),
      colour=NA,
@@ -1255,7 +1256,7 @@ fig_4d<- contrasts_shape |>
    )+
   geom_richtext(
     data = annotations_p2,
-    aes(x = x, y = y, label = label, angle = angle, hjust = hjust), 
+    aes(x = x, y = y, label = label, angle = angle, hjust = hjust),
     size=convert_size(8),
     label.color = NA,
     fill=NA,
@@ -1265,8 +1266,8 @@ fig_4d<- contrasts_shape |>
   scale_fill_manual(
     name = "Turnover direction",
     values = direction_colors,
-    breaks = c("Homogenisation", "Differentiation"),
-    labels = c("Similarity increase", "Dissimilarity increase")
+    breaks = c("Differentiation", "Homogenisation"),
+    labels = c("Increasing turnover", "Decreasing turnover")
   )+
      facet_grid(response~facet)+
    theme_void(base_family = "sans", base_size = 12) +
@@ -1321,9 +1322,9 @@ ggsave(filename = here::here("S7_Model_outputs_figures_and_tables", "main_figure
        width=11,height=9,units="in")
 
 
-# fig_4c<-contrasts_shape |> 
-#   mutate(shape = str_to_sentence(shape)) |> 
-#   mutate(shape = gsub("Revlog","Reverse logistic",shape)) |> 
+# fig_4c<-contrasts_shape |>
+#   mutate(shape = str_to_sentence(shape)) |>
+#   mutate(shape = gsub("Revlog","Reverse logistic",shape)) |>
 #   mutate(
 #     Predictor = case_when(
 #       Predictor == "Freshwater"  ~ "Freshwater (n=30)",
@@ -1347,8 +1348,8 @@ ggsave(filename = here::here("S7_Model_outputs_figures_and_tables", "main_figure
 #         ))
 #       )
 #     )
-#   ) |> 
-#   mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |> 
+#   ) |>
+#   mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |>
 #   ggplot(aes(y=shape,x=probability,colour=direction, fill=direction))+
 #   ggstats::geom_stripped_rows(
 #     aes(y = shape),
@@ -1398,26 +1399,26 @@ ggsave(filename = here::here("S7_Model_outputs_figures_and_tables", "main_figure
 #   scale_x_continuous(limits=c(0,NA),
 #                      labels = scales::label_number(accuracy = 0.01)
 #   )
-# 
-# 
-# 
-# 
+#
+#
+#
+#
 # ggsave(filename = here::here("S7_Model_outputs_figures_and_tables", "main_figures", "Figure_4.pdf"),
 #        plot = Figure_4,
 #        device = cairo_pdf,
 #        width=11,height=9,units="in")
 
 
-#Interactions figure 
+#Interactions figure
 
-posterior_plot_data_HFP <- generate_figure_data(model_base_hfp_species,model_base_hfp_traits, type="shape",draw_min=-5,draw_max=5) |> 
-mutate(response = "Human Footprint")  
+posterior_plot_data_HFP <- generate_figure_data(model_base_hfp_species,model_base_hfp_traits, type="shape",draw_min=-5,draw_max=5) |>
+mutate(response = "Human Footprint")
 
-posterior_plot_data_HH <- generate_figure_data(model_base_het_species,model_base_het_traits, type="shape",draw_min=-5,draw_max=5) |> 
-  mutate(response = "Habitat Heterogeneity") 
+posterior_plot_data_HH <- generate_figure_data(model_base_het_species,model_base_het_traits, type="shape",draw_min=-5,draw_max=5) |>
+  mutate(response = "Habitat Heterogeneity")
 
-posterior_plot_data<- bind_rows(posterior_plot_data_HFP,posterior_plot_data_HH) |> 
-  mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |> 
+posterior_plot_data<- bind_rows(posterior_plot_data_HFP,posterior_plot_data_HH) |>
+  mutate(response = factor(response,levels=c("Human Footprint","Habitat Heterogeneity"))) |>
   mutate(shape = str_to_sentence(shape))
 
 # 1. Tag each row as either a draw or a text annotation
@@ -1431,9 +1432,9 @@ text_df <- posterior_plot_data %>%
          layer     = "  ")
 
 plot_df <- bind_rows(draws_df, text_df) %>%
-  mutate(layer = factor(layer, levels = c(" ", "  "))) 
+  mutate(layer = factor(layer, levels = c(" ", "  ")))
 
- supplementary_figure_shape_posteriors <- 
+ supplementary_figure_shape_posteriors <-
   ggplot(plot_df) +
   facet_nested(
     facet+response~shape+layer,
@@ -1494,18 +1495,17 @@ plot_df <- bind_rows(draws_df, text_df) %>%
   ) +
   guides(
     x = guide_axis(cap = TRUE)
-  ) 
+  )
 
  ggsave(filename = here::here("S7_Model_outputs_figures_and_tables", "supplementary_figures", "Supplementary_Figure_shape_posteriors.pdf"),
         plot = supplementary_figure_shape_posteriors,
         device = cairo_pdf,
         width=14,height=14,units="in")
 
- 
- 
- 
- 
- 
- 
 
- 
+
+
+
+
+
+

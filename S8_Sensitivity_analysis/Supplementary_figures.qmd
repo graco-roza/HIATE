@@ -6714,8 +6714,7 @@ Figure_43a/Figure_43b/Figure_43c/Figure_43d
 #| tbl-cap: "**Summary of null-model deviations in the direction of trait-based community turnover.** Each cell reports the percentage of datasets in which the observed direction of community turnover—estimated from Harrell–Davis Δr² values—deviates from null expectations (|SES| > 1.96). The null model preserves the observed species composition while randomising trait–species associations, testing whether functional differentiation or homogenisation explains more variation than expected by chance. Within each direction, columns show the proportion of datasets with weaker (W), random (R), or stronger (S) probability of the observed direction relative to the null, together with sample size (n). Bold values indicate the dominant outcome (highest of W, R, or S) within each direction. Results are summarised across dissimilarity frameworks (Baselga and Podani) and data types (abundance and presence–absence)."
 #| tbl-pos: H
 
-null_data <- readxl::read_excel(here::here("S5_Null_models/null_data_filtered.xlsx"))
-
+null_data <- read_excel("S6_Synthesis_model/data/Null_model_data.xlsx")
 ses_threshold <- 1.96
 
 summary_tbl <- null_data |>
@@ -6833,7 +6832,6 @@ group_by(Framework, Data_type, Direction) |>
     font_size = 9,
     stripe_color = "#f9f9f9"
   )
-
 
 ```
 
@@ -7091,6 +7089,32 @@ shape_summary |>
     stripe_color = "#f9f9f9"
   )
 ```
+
+
+
+## Functional space quality
+
+```{r}
+#| label: fig-fun-qual
+#| fig-cap: "**Taxon-specific deviations in the response shape of community turnover following the Baselga framework using presence-absence data.** Posterior estimates of random effects for coarse taxonomic groups showing deviations in the probability of exponential, reverse-logistic, and saturating turnover responses under human footprint and habitat heterogeneity gradients. Estimates represent deviations from the global mean probability of each response shape, indicating whether specific taxa are more or less likely to exhibit a given turnover shape Points denote posterior medians, and linewidths show 80\\%, 89\\%, and 95\\% highest-density intervals (HDI). All estimates are expressed on the random-effect scale derived from Bayesian multinomial models."
+#| fig-dpi: 300
+#| fig-height: 12
+#| fig-width: 16
+#| out-width: 15cm
+#| fig-pos: H
+
+data <- readxl::read_excel("S6_Synthesis_model/data/synthesis_data.xlsx")
+
+data |> 
+   distinct(dataset,.keep_all=TRUE) |> 
+  ggplot(aes(x=hyper_quality)) + 
+  geom_histogram(fill="gray",alpha=.3, linewidth=.3, colour="black")+
+  theme_minimal()+
+  labs(y= "Number of datasets", x = "Hypervolume quality (Mean Absolute Deviation)")
+
+```
+
+
 
 ## Correlation between predictors
 

@@ -56,6 +56,10 @@ HIATE:
       - supplementary_figures
       - main_figures
       - model
+  - S8_Sensitivity_analysis:
+      - environmental_predictors
+      - supplementary_figure_scripts
+      - temporal_validation
 ```
 
 ### Other Top-Level Contents
@@ -128,6 +132,20 @@ HIATE:
   - **Models**: RDS files for final models.
 - **README**: Summarizes the structure of outputs and figure generation.
 
+---
+
+### Step 8: Sensitivity Analysis (`S8_Sensitivity_analysis`)
+- **Description**: Validates the main spatial findings with repeatedly sampled
+  BioTIME bird communities and compares annual space-for-time,
+  spatio-temporal, and within-site temporal models.
+- **Key Contents**:
+  - **Scripts**: Ordered temporal-validation scripts 01–07.
+  - **Data**: External environmental inputs and standardized per-study data.
+  - **Outputs**: Fitted BBGDM objects, coherence tables, and five supplementary
+    figures.
+- **README**: See `S8_Sensitivity_analysis/S8_README.md` and
+  `S8_Sensitivity_analysis/temporal_validation/README.md`.
+
 ## Usage Instructions
 
 ### Prerequisites
@@ -137,6 +155,7 @@ HIATE:
 ### Running the Pipeline
 1. Clone the repository and set up the working directory.
 2. Follow the README in each step to execute scripts in sequence.
-3. Use the synthesis model (`S6_Synthesis_model`) to generate results and figures for publication.
+3. Use the synthesis model (`S6_Synthesis_model`) to generate the primary results and figures.
+4. Run `S8_Sensitivity_analysis/temporal_validation/` in numbered order to reproduce the temporal validation.
 
 For further details, see individual READMEs in each step.

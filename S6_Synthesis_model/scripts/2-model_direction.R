@@ -233,7 +233,7 @@ avg_predictions(best_model_species,
 avg_comparisons(best_model_species,
                 newdata = datagrid(ecosystem_type=unique),
                 variables="ecosystem_type",
-                re_formula=NA,,
+                re_formula=NA,
                 conf_level = .8)
 
 # Estimate 10.0 % 90.0 %
@@ -405,29 +405,46 @@ land_use_colors <- c(Agriculture = "#a36627", Forest = "#848c04", Urban = "#1c1c
 
 annotations_df <- data.frame(
   label = c(
-    "<span>&larr; Dissimilarity</span>",
-    "<span>Similarity &rarr;</span>",
-    "<span>&larr; Dissimilarity</span>",
-    "<span>Similarity &rarr;</span>"
+    "<span>&larr; Increasing<br>turnover</span>",
+    "<span>Decreasing<br>turnover &rarr;</span>",
+    "<span>&larr; Increasing<br>turnover</span>",
+    "<span>Decreasing<br>turnover &rarr;</span>"
   ),
-  x = c(-0.03, 0.03, -7, -7),
-  y = c(6.5, 6.5, -0.2, 0.2),
+  x = c(-0.10, 0.10, -7, -7),
+  y = c(6.5, 6.5, -0.35, 0.35),
   angle = c(0, 0, 90, 90),
   hjust = c(1, 0, 1, 0)
 )
 
-p1<-model_data |>
+direction_quadrant_data <- model_data |>
   select(dataset, facet, direction_harrel_davis) |>
-  pivot_wider(names_from = facet, values_from = direction_harrel_davis) |>
+  pivot_wider(names_from = facet, values_from = direction_harrel_davis)
+
+direction_quadrant_counts <- make_direction_quadrant_counts(direction_quadrant_data)
+
+p1<-direction_quadrant_data |>
   ggplot(aes(y = Species, x = Traits)) +
   geom_richtext(
     data = annotations_df,
     aes(x = x, y = y, label = label, angle = angle, hjust = hjust), 
     size=convert_size(12),
     label.color = NA,
+    fill = NA,
+    label.padding = grid::unit(rep(0, 4), "pt"),
+    label.margin = grid::unit(rep(0, 4), "pt"),
     inherit.aes=FALSE
   ) +
   geom_point(size = 2, alpha = .7) +
+  geom_label(
+    data = direction_quadrant_counts,
+    aes(x = Traits, y = Species, label = label),
+    inherit.aes = FALSE,
+    label.size = 0.15,
+    fill = "white",
+    alpha = 0.85,
+    size = convert_size(9),
+    fontface = "bold"
+  ) +
   coord_cartesian(xlim = c(-7, NA), ylim = c(-10, 7),clip="on") +
   geom_hline(yintercept = 0,
              linetype = 3,
@@ -488,8 +505,8 @@ p1<-model_data |>
 
 annotations_p2 <- data.frame(
   label = c(
-    "<span>&larr; Dissimilarity</span>",
-    "<span>Similarity &rarr;</span>"
+    "<span>&larr; Increasing<br>turnover</span>",
+    "<span>Decreasing<br>turnover &rarr;</span>"
   ),
   x      = rep(c(-0.03,  0.03),2),   # tweak these to your actual x‐limits
   y      = c( 2.5,     2.5,2.5,2.5),   # y position above your points
@@ -506,6 +523,7 @@ p2<- ggplot(pred_eco_type, aes(y = ecosystem_type, x = draw, colour = ecosystem_
     aes(x = x, y = y, label = label, angle = angle, hjust = hjust), 
     size=convert_size(10),
     label.color = NA,
+    fill=NA,
     inherit.aes=FALSE
   ) +
   geom_vline(xintercept = 0, linetype = 3) +
@@ -651,7 +669,7 @@ supplementary_figure_direction_posteriors <- ggplot(plot_df) +
     plot.background    = element_blank(),
     panel.background =  element_blank(),
     strip.text.y = element_text(face="bold",angle=90,size=12),
-    strip.text.x = element_text(face="bold",size=12),,
+    strip.text.x = element_text(face="bold",size=12),
     axis.title.x       = ggtext::element_markdown(face = "bold", size = 12),
     axis.text.y        = ggtext::element_markdown(size = 10, hjust = 1),
     axis.text.x        = ggtext::element_markdown(size = 12),
@@ -674,8 +692,6 @@ ggsave(filename = here::here("S7_Model_outputs_figures_and_tables", "supplementa
        plot = supplementary_figure_direction_posteriors,
        device = cairo_pdf,
        width=10.5,height=5,units="in")
-
-
 
 
 
