@@ -22,6 +22,10 @@ fi
 # Specify a temp folder path
 echo "TMPDIR=/scratch/project_2004932" >> ~/.Renviron
 
+# Optional: custom R package library on this cluster
+# export HIATE_R_LIBS=/path/to/your/R/library
+
+# Run from the HIATE/ project root so relative paths resolve
 # Run the R script
-srun singularity_wrapper exec Rscript --no-save get_beta_diversity.R
+srun singularity_wrapper exec Rscript --no-save S2_get_beta_diversity/Scripts/2-get_beta_diversity.R
 

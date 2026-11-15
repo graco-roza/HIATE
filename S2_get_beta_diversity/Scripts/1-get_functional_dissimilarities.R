@@ -29,11 +29,16 @@
 #     correctly formatted.
 #'-----------------------------------------------------------------------------
 
-.libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
 
-# HPC cluster: get dataset index from environment variable (if applicable)
-slurm_arrayid <- Sys.getenv('SLURM_ARRAY_TASK_ID')
-ii <- as.numeric(slurm_arrayid)
+# Which dataset(s) to process (run from the HIATE/ project root)
+#   - HPC array job : index taken from SLURM_ARRAY_TASK_ID
+#   - Local, one    : Rscript S2_get_beta_diversity/Scripts/1-get_functional_dissimilarities.R 12
+#   - Local, all    : Rscript S2_get_beta_diversity/Scripts/1-get_functional_dissimilarities.R
+args <- commandArgs(trailingOnly = TRUE)
+ii <- suppressWarnings(as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID", unset = NA)))
+if (is.na(ii) && length(args) > 0) ii <- suppressWarnings(as.numeric(args[1]))
+dir.create("S2_get_beta_diversity/betadiv_input", showWarnings = FALSE, recursive = TRUE)
 
 # Packages .............................................................................................................
 if (!require("pacman")) {
@@ -83,7 +88,10 @@ extract_dataset_chunks <- function(file_path) {
   return(chunks)
 }
 
-blocks<-extract_dataset_chunks("/scratch/project_2004932/HIATE/S2_get_beta_diversity/Scripts/prepare_dataset_for_trait_analysis.R")
+blocks <- extract_dataset_chunks("S2_get_beta_diversity/Scripts/prepare_dataset_for_trait_analysis.R")
 
-
-eval(parse(text = blocks[[ii]]))
+idx <- if (is.na(ii)) seq_along(blocks) else ii
+for (k in idx) {
+  message("Dataset ", k, " of ", length(blocks), ": ", names(blocks)[k])
+  eval(parse(text = blocks[[k]]))
+}

@@ -21,7 +21,7 @@
 #
 ###############################################################################
 
-.libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
 
 # Load required packages
 if (!require("pacman")) install.packages("pacman")
@@ -54,9 +54,16 @@ appendList <- function(x, val) {
 # 1. Data Input & Preparation
 # -------------------------------------------------------------------------
 
-# HPC cluster: get dataset index from environment variable (if applicable)
-slurm_arrayid <- Sys.getenv('SLURM_ARRAY_TASK_ID')
-ii <- as.numeric(slurm_arrayid)
+# Which dataset to process (run from the HIATE/ project root). One dataset per run.
+#   - HPC array job : index taken from SLURM_ARRAY_TASK_ID
+#   - Local         : Rscript S2_get_beta_diversity/Scripts/2-get_beta_diversity.R 12
+#   - Local, all    : Rscript S2_get_beta_diversity/Scripts/run_all_local.R
+args <- commandArgs(trailingOnly = TRUE)
+ii <- suppressWarnings(as.numeric(Sys.getenv("SLURM_ARRAY_TASK_ID", unset = NA)))
+if (is.na(ii) && length(args) > 0) ii <- suppressWarnings(as.numeric(args[1]))
+if (is.na(ii)) stop("Provide a dataset index, e.g. Rscript 2-get_beta_diversity.R 12 (or use run_all_local.R)")
+for (d in c("Podani_abun", "Podani_pa", "Baselga_abun", "Baselga_pa"))
+  dir.create(file.path("S2_get_beta_diversity/betadiv_output", d), showWarnings = FALSE, recursive = TRUE)
 # Get the focal dataset name and read the pre-processed file
 files <- tools::file_path_sans_ext(list.files("S2_get_beta_diversity/betadiv_input"))
 focal_dataset <- gsub("_beta_Input", "", files[ii])
@@ -92,7 +99,7 @@ names(Baselga_tax_abun) <- c("Btotal", "Bturn", "Bnes")
 
 Baselga_tax_pa <- Baselga_tax_pa[c("beta.sor", "beta.sim", "beta.sne")]
 names(Baselga_tax_pa) <- c("Btotal", "Bturn", "Bnes")
-betapart::functional.beta.pair(comm,)
+# (removed an incomplete call, betapart::functional.beta.pair(comm,), whose result was never used)
 # -------------------------------------------------------------------------
 # 3. FUNCTIONAL BETA DIVERSITY (Using Hypervolumes)
 # -------------------------------------------------------------------------
@@ -112,7 +119,7 @@ alpha.FD_abun <- foreach(
   .errorhandling = 'remove',
   .options.future = list(seed = TRUE)
 ) %dopar%  {
-  .libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+  if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
   set.seed(123)
   present <- which(comm[i, ] > 0)
   subset <- traits[names(comm[i, present]), 1:3]
@@ -139,7 +146,7 @@ alpha.FD_pa <- foreach(
   .options.future = list(seed = TRUE)
 ) %dopar%  {
   set.seed(123)
-  .libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+  if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
   present <- which(comm[i, ] > 0)
   subset <- traits[names(comm[i, present]), 1:3]
   abun <- comm[i, present]
@@ -195,7 +202,7 @@ registerDoSNOW(cl)
 pairwise_all <- foreach(i = 1:alpha_n, .combine = appendList,   .options.future = list(seed = TRUE)) %:%
   foreach(j = i:alpha_n, .combine = appendList) %dopar% {
     set.seed(123)
-    .libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+    if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
     res_abun <- compute_partitions(alpha.FD_abun@HVList[[i]], alpha.FD_abun@HVList[[j]])
     res_pa   <- compute_partitions(alpha.FD_pa@HVList[[i]], alpha.FD_pa@HVList[[j]])
     list(abundance = res_abun, pa = res_pa)
@@ -282,7 +289,7 @@ betadiv_Podani_abun <- list(
   Functional = Functional_Podani_abun
 )
 saveRDS(object = betadiv_Podani_abun,
-        file = glue::glue("/scratch/project_2004932/HIATE/S2_get_beta_diversity/betadiv_output/Podani_abun/{focal_dataset}_beta_Output.rds"))
+        file = glue::glue("S2_get_beta_diversity/betadiv_output/Podani_abun/{focal_dataset}_beta_Output.rds"))
 
 # Podani - presence-absence
 betadiv_Podani_pa <- list(
@@ -290,7 +297,7 @@ betadiv_Podani_pa <- list(
   Functional = Functional_Podani_pa
 )
 saveRDS(object = betadiv_Podani_pa,
-        file = glue::glue("/scratch/project_2004932/HIATE/S2_get_beta_diversity/betadiv_output/Podani_pa/{focal_dataset}_beta_Output.rds"))
+        file = glue::glue("S2_get_beta_diversity/betadiv_output/Podani_pa/{focal_dataset}_beta_Output.rds"))
 
 # Baselga - abundance based
 betadiv_Baselga_abun <- list(
@@ -298,7 +305,7 @@ betadiv_Baselga_abun <- list(
   Functional = Functional_Baselga_abun
 )
 saveRDS(object = betadiv_Baselga_abun,
-        file = glue::glue("/scratch/project_2004932/HIATE/S2_get_beta_diversity/betadiv_output/Baselga_abun/{focal_dataset}_beta_Output.rds"))
+        file = glue::glue("S2_get_beta_diversity/betadiv_output/Baselga_abun/{focal_dataset}_beta_Output.rds"))
 
 # Baselga - presence-absence
 betadiv_Baselga_pa <- list(
@@ -306,4 +313,4 @@ betadiv_Baselga_pa <- list(
   Functional = Functional_Baselga_pa
 )
 saveRDS(object = betadiv_Baselga_pa,
-        file = glue::glue("/scratch/project_2004932/HIATE/S2_get_beta_diversity/betadiv_output/Baselga_pa/{focal_dataset}_beta_Output.rds"))
+        file = glue::glue("S2_get_beta_diversity/betadiv_output/Baselga_pa/{focal_dataset}_beta_Output.rds"))

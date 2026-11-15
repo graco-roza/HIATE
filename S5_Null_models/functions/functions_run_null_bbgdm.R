@@ -89,7 +89,7 @@ run_null <- function(comm,traits,pred,component){
       .errorhandling = 'remove',
       .options.future = list(seed = TRUE)
     ) %dopar%  {
-      .libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+      if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
       set.seed(123)
       present <- which(comm[i, ] > 0)
       subset <- traits[names(comm[i, present]), 1:3]
@@ -116,7 +116,7 @@ run_null <- function(comm,traits,pred,component){
       .options.future = list(seed = TRUE)
     ) %dopar%  {
       set.seed(123)
-      .libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+      if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
       present <- which(comm[i, ] > 0)
       subset <- traits[names(comm[i, present]), 1:3]
       abun <- comm[i, present]
@@ -171,7 +171,7 @@ run_null <- function(comm,traits,pred,component){
   registerDoSNOW(cl)
     pairwise_all <- foreach(i = 1:alpha_n, .combine = appendList) %:%
       foreach(j = i:alpha_n, .combine = appendList) %dopar% {
-        .libPaths(c("/projappl/project_2004932/project_rpackages_4.4.0", .libPaths()))
+        if (nzchar(Sys.getenv("HIATE_R_LIBS"))) .libPaths(c(Sys.getenv("HIATE_R_LIBS"), .libPaths()))  # optional: only set on HPC
         res_abun <- compute_partitions(alpha.FD_abun@HVList[[i]], alpha.FD_abun@HVList[[j]])
         res_pa   <- compute_partitions(alpha.FD_pa@HVList[[i]], alpha.FD_pa@HVList[[j]])
         list(abundance = res_abun, pa = res_pa)

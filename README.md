@@ -149,13 +149,38 @@ HIATE:
 ## Usage Instructions
 
 ### Prerequisites
-- **Software**: R (≥4.5.1), RStudio, and required packages (`tidyverse`, `brms`, `gawdis`, etc.).
-- **System Requirements**: Sufficient RAM and storage for large datasets and computationally intensive models.
+- **Software**: R (>= 4.5.1), RStudio (optional), and the packages loaded at the top of each script (`tidyverse`, `brms`, `gawdis`, `BAT`, `betapart`, `hypervolume`, `gdm`, etc.). Most scripts install missing packages with `pacman`. Step S6 also needs CmdStan and `cmdstanr`.
+- **System requirements**: S2, S5 and S8 are computationally heavy (hypervolumes, bootstrapped BBGDMs). They were run on a cluster (SLURM) but can be run on a normal computer, only more slowly.
 
-### Running the Pipeline
-1. Clone the repository and set up the working directory.
-2. Follow the README in each step to execute scripts in sequence.
-3. Use the synthesis model (`S6_Synthesis_model`) to generate the primary results and figures.
-4. Run `S8_Sensitivity_analysis/temporal_validation/` in numbered order to reproduce the temporal validation.
+### Running on your own computer
+1. Download the repository (GitHub or the Figshare archive) and open `HIATE.Rproj`, or set the `HIATE/` folder as the working directory. All scripts use paths relative to `HIATE/`, so run every command from that folder.
+2. Obtain the public source data that are not redistributed (see `THIRD_PARTY_DATA_NOT_INCLUDED.md`, if present, and the step READMEs).
+3. Run the steps in order, using the step README for details.
+
+You do not have to rerun everything. Each step stores its outputs, so you can start from any step.
+
+| If you want to | Start at | Notes |
+|---|---|---|
+| Reproduce the cross-dataset models, tables and main figures | S6 (`S6_Synthesis_model/scripts/1` to `4`) | Uses the included `synthesis_data.xlsx` and `BBGDM_SES.xlsx`. Needs CmdStan. |
+| Refit BBGDMs and null models | S4, S5 | Slow, parallel. |
+| Recompute beta diversity | S2 | Local commands below. |
+| Rebuild everything from the raw datasets | S1 | Needs the public source data. |
+
+Example, Step S2 on a local computer (from `HIATE/`):
+
+```bash
+# all datasets, one after the other (slow)
+Rscript S2_get_beta_diversity/Scripts/run_all_local.R
+
+# or one dataset at a time (index 1 to 166)
+Rscript S2_get_beta_diversity/Scripts/1-get_functional_dissimilarities.R 12
+Rscript S2_get_beta_diversity/Scripts/2-get_beta_diversity.R 12
+```
+
+### Running on a cluster
+The `*.sh` files are example SLURM array jobs written for the CSC Puhti cluster. They set the dataset index through `SLURM_ARRAY_TASK_ID`. Edit the account, partition and paths for your cluster. If your R packages live in a custom library, set `HIATE_R_LIBS` to that folder before running the scripts. The scripts do not need any cluster to run.
+
+### Temporal validation (S8)
+Run `S8_Sensitivity_analysis/temporal_validation/` in numbered order from the repository root and follow its README. It needs the BioTIME data and the environmental rasters, which are not redistributed.
 
 For further details, see individual READMEs in each step.
