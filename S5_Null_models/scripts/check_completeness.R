@@ -1,7 +1,7 @@
 library(dplyr)
 
 # Folder path
-folder <- "~/Downloads/null_output"
+folder <- "S5_Null_models/null_output"
 
 # List all files matching pattern ou_x.txt (x=1..165)
 files <- list.files(folder, pattern = "^out_\\d+\\.txt$", full.names = TRUE)
