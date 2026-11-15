@@ -3,7 +3,7 @@
 
 Welcome to the HIATE project repository, associated with the manuscript **"Human pressures drive widespread decoupling of taxonomic and functional turnover"** by Graco-Roza et al.
 
-This repository includes all the data, scripts, and documentation required to replicate the analyses and figures presented in the manuscript. 
+This repository contains the scripts and documentation required to replicate the analyses and figures presented in the manuscript. The data, fitted model outputs and a complete reproducibility archive are deposited in a Figshare repository (private link for review, DOI to be added upon publication). The Figshare archive has the same folder structure, so extracting it gives a ready-to-run project. 
 The repository is designed to align with FAIR (Findable, Accessible, Interoperable, Reusable) principles, ensuring clear organization, metadata, and usability.
 If any improvement can be done, please contact me at: **caio.roza@helsinki.fi**
 
@@ -15,8 +15,8 @@ Each step contains its own README file and metadata for relevant datasets and sc
 
 ```plaintext
 HIATE:
-  - HIATES.Rproj
-  - supplementary_material
+  - HIATE.Rproj
+  - THIRD_PARTY_DATA_NOT_INCLUDED.md (in the Figshare archive)
   - S1_Preprocessing:
       - Functions
       - Miscellaneous
@@ -45,7 +45,7 @@ HIATE:
   - S5_Null_models:
       - S5_README.md
       - functions
-      - null_output
+      - null_output (not in the Figshare archive, regenerate with the S5 scripts)
       - scripts
   - S6_Synthesis_model:
       - S6_README.md
@@ -63,7 +63,8 @@ HIATE:
 ```
 
 ### Other Top-Level Contents
-- **`supplementary_material/`**: Quarto and R files used to prepare supplementary information and diagnostics.
+- **`S8_Sensitivity_analysis/Supplementary_figures.qmd`**: Quarto source for the supplementary figures.
+- **`THIRD_PARTY_DATA_NOT_INCLUDED.md`** (Figshare archive): public source data that are not redistributed and where to obtain them.
 
 ### Step 1: Preprocessing (`S1_Preprocessing`)
 - **Description**: Raw datasets are preprocessed to extract key metrics, clean data, and standardize formats for downstream analyses.
@@ -98,7 +99,7 @@ HIATE:
 ### Step 4: BBGDM Analysis (`S4_run_BBGDM`)
 - **Description**: Runs the `BBGDM` (Bayesian Bootstrap Generalized Dissimilarity Modeling) framework to assess community turnover along human pressure gradients.
 - **Key Contents**:
-  - **Scripts**: `main_script_S4.R`, `plot_figure_1.R`
+  - **Scripts**: `main_script_S4.R`, `plot_figure_1.R`, `plot_figure_1_final.R` (final Figure 1)
   - **Functions**: `helper_functions_S4.R`
   - **Output**: BBGDM model results and visualizations.
 - **README**: Describes the modeling workflow and instructions for reproducing results.
