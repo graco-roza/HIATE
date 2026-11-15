@@ -147,7 +147,7 @@ het_effect_size <- purrr::map(files, ~ readr::read_rds(glue::glue("{.x}.rds"))) 
 
 # First, load every file into a tibble and extract metadata
 dissimilarity_values<-  tibble(file = list.files(
-  "~/Library/CloudStorage/OneDrive-UniversityofHelsinki/Ongoing manuscripts/HIATES/Analysis/HIATE/S2_get_beta_diversity/betadiv_output",
+  "S2_get_beta_diversity/betadiv_output",
   recursive = TRUE, full.names = TRUE
 )) |>
   mutate(
